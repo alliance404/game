@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Learning Guess Game</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background-color: #0717f8;
+  padding: 40px;
+  transition: 0.4s;
+}
+
+.dark {
+  background-color: #111;
+  color: white;
+}
+
+.game-box {
+  background: rgb(28, 235, 9);
+  padding: 30px;
+  max-width: 500px;
+  margin: auto;
+  border-radius: 10px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+}
+
+.dark .game-box {
+  background: #222;
+}
+
+button {
+  padding: 10px 15px;
+  margin: 5px;
+  background-color: #10c8f7;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+button:hover {
+  opacity: 0.8;
+}
+
+input {
+  padding: 8px;
+  width: 120px;
+}
+
+#message {
+  margin-top: 15px;
+  font-weight: bold;
+  min-height: 30px;
+}
+
+.win { color: green; }
+.lose { color: red; }
+
+#reward {
+  margin-top: 15px;
+  font-style: italic;
+  color: purple;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎯🎯Guessing Game</h1>
+
+<button onclick="toggleTheme()">🌛 Toggle Dark Mode</button>
+
+<div class="game-box">
+
+<p>Choose Difficulty:</p>
+<button onclick="setDifficulty(20)">Easy</button>
+<button onclick="setDifficulty(50)">Medium</button>
+<button onclick="setDifficulty(100)">Hard</button>
+
+<p>Guess between <span id="range">1 - 50</span></p>
+
+<input type="number" id="guess">
+<br>
+<button onclick="checkGuess()">Guess</button>
+<button onclick="startGame()">Restart</button>
+
+<p id="timer">Time: 60</p>
+<p id="message"></p>
+<p id="score">Score: 15</p>
+<p id="highScore">High Score: 0</p>
+<p id="history"></p>
+<p id="reward"></p>
+
+</div>
+
+<audio id="winSound" src="https://www.soundjay.com/button/sounds/button-4.mp3"></audio>
+<audio id="loseSound" src="https://www.soundjay.com/button/sounds/button-10.mp3"></audio>
+
+<script>
+
+let maxNumber = 50;
+let randomNumber;
+let score;
+let highScore = localStorage.getItem("highScore") 
+  ? Number(localStorage.getItem("highScore")) 
+  : 0;
+
+let gameDuration = 60;
+let timeLeft;
+let timer;
+let history = [];
+let wins = 0;
+let gameActive = true;
+
+const allRewards = [
+  "JavaScript makes websites interactive and dynamic.",
+  "UI (User Interface) is the visual design users interact with.",
+  "Website development is the process of building functional websites.",
+  "Graphic design creates visual content to communicate ideas.",
+  "Vue.js is a JavaScript framework for building web interfaces.",
+  "Computer literacy means using computers effectively.",
+  "UI Module manages user interactions.",
+  "API Module connects different software systems."
+];
+
+let availableRewards = [...allRewards];
+
+function startGame() {
+  randomNumber = Math.floor(Math.random() * maxNumber) + 1;
+  score = 15;
+  timeLeft = gameDuration;
+  history = [];
+  gameActive = true;
+
+  document.getElementById("score").innerText = "Score: " + score;
+  document.getElementById("highScore").innerText = "High Score: " + highScore;
+  document.getElementById("message").innerText = "";
+  document.getElementById("history").innerText = "";
+  document.getElementById("guess").value = "";
+  document.getElementById("range").innerText = "1 - " + maxNumber;
+  document.getElementById("reward").innerText = "";
+  document.getElementById("timer").innerText = "Time: " + timeLeft;
+
+  clearInterval(timer);
+  startTimer();
+}
+
+function startTimer() {
+  timer = setInterval(() => {
+    if (!gameActive) return;
+
+    timeLeft--;
+    document.getElementById("timer").innerText = "Time: " + timeLeft;
+
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      gameActive = false;
+      showMessage("⏰ Time's Up! Number was " + randomNumber, "lose");
+      document.getElementById("loseSound").play();
+    }
+  }, 1000);
+}
+
+function setDifficulty(level) {
+  maxNumber = level;
+  startGame();
+}
+
+function checkGuess() {
+  if (!gameActive) return;
+
+  let userGuess = Number(document.getElementById("guess").value);
+
+  if (!userGuess) {
+    showMessage("⛔ Enter a number!", "lose");
+    return;
+  }
+
+  history.push(userGuess);
+  document.getElementById("history").innerText = 
+    "Guesses: " + history.join(", ");
+
+  if (userGuess === randomNumber) {
+    wins++;
+    clearInterval(timer);
+    gameActive = false;
+
+    showMessage("🎉 Correct! You earned a learning reward!", "win");
+    document.getElementById("winSound").play();
+
+    if (score > highScore) {
+      highScore = score;
+      localStorage.setItem("highScore", highScore);
+    }
+
+    document.getElementById("highScore").innerText = "High Score: " + highScore;
+
+    if (availableRewards.length > 0) {
+      let index = Math.floor(Math.random() * availableRewards.length);
+      let reward = availableRewards[index];
+      document.getElementById("reward").innerText = "🎁 Reward: " + reward;
+      availableRewards.splice(index, 1);
+    } else {
+      document.getElementById("reward").innerText =
+        "🎁 You unlocked all learning rewards!";
+      availableRewards = [...allRewards];
+    }
+
+  } else {
+    score--;
+    document.getElementById("score").innerText = "Score: " + score;
+    document.getElementById("loseSound").play();
+
+    if (score <= 0) {
+      clearInterval(timer);
+      gameActive = false;
+      showMessage("☠️ Game Over! Number was " + randomNumber, "lose");
+    } else if (userGuess > randomNumber) {
+      showMessage("📈 Too High!", "lose");
+    } else {
+      showMessage("📉 Too Low!", "lose");
+    }
+  }
+}
+
+function showMessage(text, type) {
+  let message = document.getElementById("message");
+  message.innerText = text;
+  message.className = type;
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("dark");
+}
+
+startGame();
+
+</script>
+
+</body>
+</html>
